@@ -48,7 +48,9 @@
 | `refil-zmk/` | `adv360-z3.5-2` / `d93499bb` | ReFil フォーク。`app/west.yml` は Zephyr `v3.5.0+zmk-fixes` |
 | `zephyr-3.5-zmk/` | `v3.5.0+zmk-fixes` / `dacab487` | Zephyr 3.5（`zmkfirmware/zephyr`） |
 | `zmk-upstream/` | `main` / `603bc3c7` | ZMK 本流。`app/west.yml` は Zephyr `v4.1.0+zmk-fixes` |
-| `zmk-study/` | — | 調査用に作った重複 clone（`kinesis` / `refil-zmk` / `tokoba`）。整理対象 |
+| `zephyr-4.1-zmk/` | `v4.1.0+zmk-fixes` / `10ba6d0c` | Zephyr 4.1 (`zmkfirmware/zephyr`)。2027-01-02 監査で取得済みを確認 |
+
+調査用に作った重複 clone zmk-study/（~/work/kinesis/zmk-study/ および旧 ~/work/zmk-study/）は 2027-01-02 にユーザーにより削除済み。2027-01-02 監査で両パスとも不存在を確認。
 
 `~/work/kinesis/Adv360-Pro-ZMK-Japanese/docs/` には元々 `learn/`（22 ステップ学習資料）のみがあった。
 
@@ -99,7 +101,7 @@
 
 ### 4.4 ビルド実証（成功）
 
-当時 `~/work/zmk-study/tokoba`（現 `~/work/kinesis/zmk-study/tokoba`）で `script -qec make /dev/null` を実行し、以下が生成された:
+当時、削除済みの調査用 clone（旧 ~/work/zmk-study/tokoba）で `script -qec make /dev/null` を実行し、以下が生成された:
 
 ```text
 202701010651-903cc21-left-clique.uf2   530K  (Studio 付き)
@@ -129,33 +131,26 @@ Zephyr カーネルから入らず、**生成物から逆向き**に読む。
 
 ## 6. 未完了・欠けているもの
 
-1. **Zephyr 4.1 のホスト側 clone がない**（`zmk-upstream` の `west update` 未実行）。補完コマンド:
-   ```bash
-   cd ~/work/kinesis
-   git clone --depth 1 --branch 'v4.1.0+zmk-fixes' \
-     https://github.com/zmkfirmware/zephyr.git zephyr-4.1-zmk
-   ```
-2. **3.5 時代の ZMK 本流の単独チェックアウトがない**。`refil-zmk` の履歴に共通祖先 `3377ed02` があるので worktree で切り出せる:
+(完了済み) Zephyr 4.1 のホスト側 clone: 取得済み（`~/work/kinesis/zephyr-4.1-zmk`、`v4.1.0+zmk-fixes` / `10ba6d0c`、2027-01-02 監査で確認）。
+1. **3.5 時代の ZMK 本流の単独チェックアウトがない**。`refil-zmk` の履歴に共通祖先 `3377ed02` があるので worktree で切り出せる:
    ```bash
    git -C ~/work/kinesis/refil-zmk worktree add ~/work/kinesis/zmk-3.5-base 3377ed02a8f760d67121c3b82cdd7c03b9e8321c
    ```
-3. **4.1 系で Adv360 Pro をビルドできる設定リポジトリがない**。現行の日本語設定は ReFil 経由で 3.5 系。4.1 へ移行するには `config/west.yml` の切り替えだけでなく、ボード定義（`config/boards/arm/adv360` と本家 `app/boards/kinesis/adv360pro` の重複・差分）や Kinesis 固有機能の有無を再確認する必要がある。
-4. **現行 `Makefile` は `docker run --rm` のため `build/` 生成物が消える**。学習用には `build/` をホストへ残す実行方法への変更が必要（未実施）。
-5. **`~/work/kinesis/zmk-study/` の重複 clone** の整理（削除は未承認）。
-6. **変換／無変換の入れ替えが実機（Studio/NVS）に残っているか未確認**。リポジトリ上には無い。
-7. ブートローダの実態（MCUboot か Adafruit nRF52 UF2 系か）は未確定。`zephyr.dts` / west manifest で確認すべき。
+2. **4.1 系で Adv360 Pro をビルドできる設定リポジトリがない**。現行の日本語設定は ReFil 経由で 3.5 系。4.1 へ移行するには `config/west.yml` の切り替えだけでなく、ボード定義（`config/boards/arm/adv360` と本家 `app/boards/kinesis/adv360pro` の重複・差分）や Kinesis 固有機能の有無を再確認する必要がある。
+3. **現行 `Makefile` は `docker run --rm` のため `build/` 生成物が消える**。学習用には `build/` をホストへ残す実行方法への変更が必要（未実施）。
+4. **変換／無変換の入れ替えが実機（Studio/NVS）に残っているか未確認**。リポジトリ上には無い。
+5. ブートローダの実態（MCUboot か Adafruit nRF52 UF2 系か）は未確定。`zephyr.dts` / west manifest で確認すべき。
 
 ---
 
 ## 7. 次セッションでやること（優先順）
 
-1. 上記 6.1・6.2 の 2 コマンドで 3.5 / 4.1 両世代の読解下地を完成させる。
+1. 上記 6.1 の worktree コマンドで 3.5 時代の ZMK 本流を切り出す（Zephyr 4.1 は取得済み）。
 2. 実機で INT4 / INT5（変換・無変換）の挙動を確認し、Studio 経由の変更が残っていないか切り分ける。
 3. 必要なら「変換・無変換の入れ替え」を最初のカスタム実験として実施する:
    `config/adv360.keymap` 37 行目の `INT4` と `INT5` を入れ替え、`keymap.json` の対応箇所も揃えて `make left` し、左側 ROM のみ書き込む。
 4. `build/` 生成物を残す学習用ビルド手順を整え、`.config` / `zephyr.dts` から Zephyr 理解に入る。
 5. ReFil 固有 37 ファイルの diff を共通祖先 `3377ed02` 基準で読む。
-6. `zmk-study/` の重複整理をユーザーに確認する。
 
 ---
 
